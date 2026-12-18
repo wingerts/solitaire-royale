@@ -1,0 +1,17 @@
+node_modules
+dist
+release
+.git
+*.log
+*.md
+build-log.txt
+build-err.txt
+test-output.txt
+appimage-log.txt
+appimage-err.txt
+build-output.txt
+docker
+tests/e2e
+playwright.config.ts
+.DS_Store
+Thumbs.db

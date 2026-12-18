@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Solitaire Royale</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Bar -->
+    <header id="top-bar">
+      <div class="header-left">
+        <h1 id="game-title">Solitaire Royale</h1>
+        <span id="variant-name">Klondike</span>
+      </div>
+      <div class="header-center">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span id="score-display" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Moves</span>
+          <span id="moves-display" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Time</span>
+          <span id="time-display" class="stat-value">0:00</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <button id="btn-new-game" class="btn btn-primary" title="New Game (N)">New Game</button>
+        <button id="btn-undo" class="btn" title="Undo (U)">Undo</button>
+        <button id="btn-hint" class="btn" title="Hint (H)">Hint</button>
+        <button id="btn-auto" class="btn" title="Auto Collect (A)">Auto</button>
+        <button id="btn-settings" class="btn btn-icon" title="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Game Board -->
+    <main id="game-board">
+      <div id="top-row">
+        <div id="stock-pile" class="pile stock-pile" data-pile="stock">
+          <div class="pile-back"></div>
+        </div>
+        <div id="waste-pile" class="pile waste-pile" data-pile="waste"></div>
+        <div class="spacer"></div>
+        <div id="foundations" class="foundations-row">
+          <div class="pile foundation-pile" data-foundation="0"></div>
+          <div class="pile foundation-pile" data-foundation="1"></div>
+          <div class="pile foundation-pile" data-foundation="2"></div>
+          <div class="pile foundation-pile" data-foundation="3"></div>
+        </div>
+      </div>
+
+      <div id="freecell-row" class="hidden">
+        <div class="pile freecell-pile" data-freecell="0"></div>
+        <div class="pile freecell-pile" data-freecell="1"></div>
+        <div class="pile freecell-pile" data-freecell="2"></div>
+        <div class="pile freecell-pile" data-freecell="3"></div>
+      </div>
+
+      <div id="tableau">
+        <div class="tableau-column" data-column="0"></div>
+        <div class="tableau-column" data-column="1"></div>
+        <div class="tableau-column" data-column="2"></div>
+        <div class="tableau-column" data-column="3"></div>
+        <div class="tableau-column" data-column="4"></div>
+        <div class="tableau-column" data-column="5"></div>
+        <div class="tableau-column" data-column="6"></div>
+        <div class="tableau-column hidden" data-column="7"></div>
+        <div class="tableau-column hidden" data-column="8"></div>
+        <div class="tableau-column hidden" data-column="9"></div>
+      </div>
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Settings</h2>
+          <button id="btn-close-settings" class="btn-close">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-group">
+            <label>Game Variant</label>
+            <select id="setting-variant">
+              <option value="klondike">Klondike (Classic)</option>
+              <option value="spider">Spider (2 decks)</option>
+              <option value="spiderette">Spiderette (1 deck)</option>
+              <option value="freecell">FreeCell</option>
+              <option value="golf">Golf</option>
+              <option value="yukon">Yukon Suite</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label>Draw Mode</label>
+            <select id="setting-draw">
+              <option value="1">Draw 1</option>
+              <option value="3">Draw 3</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label>Theme</label>
+            <select id="setting-theme">
+              <option value="green">Classic Green</option>
+              <option value="blue">Ocean Blue</option>
+              <option value="wood">Rich Wood</option>
+              <option value="classic">Dark Slate</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label>Animation Speed</label>
+            <select id="setting-animation">
+              <option value="slow">Slow</option>
+              <option value="normal">Normal</option>
+              <option value="fast">Fast</option>
+            </select>
+          </div>
+          <div class="setting-group checkbox-group">
+            <label><input type="checkbox" id="setting-timer" checked> Enable Timer</label>
+            <label><input type="checkbox" id="setting-sound" checked> Enable Sounds</label>
+            <label><input type="checkbox" id="setting-autocollect"> Auto Collect</label>
+            <label><input type="checkbox" id="setting-scoring" checked> Standard Scoring</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-save-settings" class="btn btn-primary">Save & New Game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div id="win-modal" class="modal hidden">
+      <div class="modal-content win-content">
+        <h2>🎉 Congratulations! 🎉</h2>
+        <p>You won!</p>
+        <div class="win-stats">
+          <div class="win-stat">
+            <span class="stat-label">Score</span>
+            <span id="win-score" class="stat-value">0</span>
+          </div>
+          <div class="win-stat">
+            <span class="stat-label">Time</span>
+            <span id="win-time" class="stat-value">0:00</span>
+          </div>
+          <div class="win-stat">
+            <span class="stat-label">Moves</span>
+            <span id="win-moves" class="stat-value">0</span>
+          </div>
+        </div>
+        <button id="btn-play-again" class="btn btn-primary">Play Again</button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="js/cards.js"></script>
+  <script src="js/animation.js"></script>
+  <script src="js/game-ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

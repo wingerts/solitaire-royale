@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  test-unit:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: npx jest --config jest.config.js --verbose
+    working_dir: /app
+
+  test-e2e:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: sh -c "npx tsc && node scripts/copy-assets.js && npx playwright install chromium && xvfb-run --auto-servernum npx playwright test"
+    volumes:
+      - ../release:/app/release
+    working_dir: /app
+    environment:
+      - DISPLAY=:99
+
+  build-linux:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: sh -c "npx tsc && node scripts/copy-assets.js && npx electron-builder --linux AppImage --publish never"
+    volumes:
+      - ../release:/app/release
+    working_dir: /app
+
+  build-all:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: sh -c "npx tsc && node scripts/copy-assets.js && npx electron-builder --win --linux --publish never"
+    volumes:
+      - ../release:/app/release
+    working_dir: /app

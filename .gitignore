@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+*.log
+build-log.txt
+build-err.txt
+test-output.txt
+appimage-log.txt
+appimage-err.txt
+.DS_Store
+Thumbs.db

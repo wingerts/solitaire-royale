@@ -1,0 +1,191 @@
+/**
+ * Main application - coordinates settings, game state, and UI.
+ */
+
+class SolitaireApp {
+  constructor() {
+    this.ui = new GameUI();
+    this.settings = null;
+    this.timerInterval = null;
+    this.setupModals();
+    this.setupButtons();
+  }
+
+  async init() {
+    this.settings = await window.solitaireAPI.getSettings();
+    this.applySettings(this.settings);
+    await this.newGame();
+    this.startTimer();
+  }
+
+  applySettings(settings) {
+    document.body.className = '';
+    document.body.classList.add(`theme-${settings.theme || 'green'}`);
+    const speedMap = { slow: 0.5, normal: 1, fast: 2 };
+    document.body.classList.add(`anim-${settings.animationSpeed || 'normal'}`);
+    animations.setSpeed(speedMap[settings.animationSpeed] || 1);
+  }
+
+  setupButtons() {
+    document.getElementById('btn-new-game').addEventListener('click', () => this.newGame());
+    document.getElementById('btn-undo').addEventListener('click', () => this.undo());
+    document.getElementById('btn-hint').addEventListener('click', () => this.hint());
+    document.getElementById('btn-auto').addEventListener('click', () => this.autoCollect());
+    document.getElementById('btn-settings').addEventListener('click', () => this.openSettings());
+    document.getElementById('btn-close-settings').addEventListener('click', () => this.closeSettings());
+    document.getElementById('btn-save-settings').addEventListener('click', () => this.saveSettings());
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      document.getElementById('win-modal').classList.add('hidden');
+      this.newGame();
+    });
+  }
+
+  setupModals() {
+    document.getElementById('settings-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'settings-modal') this.closeSettings();
+    });
+  }
+
+  openSettings() {
+    document.getElementById('setting-variant').value = this.settings.variant;
+    document.getElementById('setting-draw').value = String(this.settings.drawMode);
+    document.getElementById('setting-theme').value = this.settings.theme;
+    document.getElementById('setting-animation').value = this.settings.animationSpeed;
+    document.getElementById('setting-timer').checked = this.settings.timerEnabled;
+    document.getElementById('setting-sound').checked = this.settings.soundEnabled;
+    document.getElementById('setting-autocollect').checked = this.settings.autoCollect;
+    document.getElementById('setting-scoring').checked = this.settings.scoringMode === 'standard';
+    document.getElementById('settings-modal').classList.remove('hidden');
+  }
+
+  closeSettings() {
+    document.getElementById('settings-modal').classList.add('hidden');
+  }
+
+  async saveSettings() {
+    const newSettings = {
+      variant: document.getElementById('setting-variant').value,
+      drawMode: parseInt(document.getElementById('setting-draw').value),
+      theme: document.getElementById('setting-theme').value,
+      animationSpeed: document.getElementById('setting-animation').value,
+      timerEnabled: document.getElementById('setting-timer').checked,
+      soundEnabled: document.getElementById('setting-sound').checked,
+      autoCollect: document.getElementById('setting-autocollect').checked,
+      scoringMode: document.getElementById('setting-scoring').checked ? 'standard' : 'none'
+    };
+    this.settings = await window.solitaireAPI.setSettings(newSettings);
+    this.applySettings(this.settings);
+    this.closeSettings();
+    await this.newGame();
+  }
+
+  async newGame() {
+    const state = await window.solitaireAPI.newGame(this.settings);
+    this.ui.render(state);
+    document.getElementById('win-modal').classList.add('hidden');
+  }
+
+  async move(from, to) {
+    if (to.pileIndex === -1) {
+      // Double-click: try each foundation
+      for (let i = 0; i < 4; i++) {
+        const result = await window.solitaireAPI.move(from, { type: 'foundation', pileIndex: i });
+        if (result.success) {
+          this.ui.render(result.state);
+          if (result.won) this.onWin(result.state);
+          return;
+        }
+      }
+      this.ui.showToast('No valid foundation move');
+      return;
+    }
+
+    const result = await window.solitaireAPI.move(from, to);
+    if (result.success) {
+      this.ui.render(result.state);
+      if (result.won) this.onWin(result.state);
+    } else if (result.message) {
+      this.ui.showToast(result.message);
+    }
+  }
+
+  async draw() {
+    const result = await window.solitaireAPI.draw();
+    if (result.success) {
+      this.ui.render(result.state);
+      if (this.settings.autoCollect) {
+        const autoResult = await window.solitaireAPI.autoCollect();
+        if (autoResult.moved > 0) {
+          this.ui.render(autoResult.state);
+          if (autoResult.state.isWon) this.onWin(autoResult.state);
+        }
+      }
+    }
+  }
+
+  async undo() {
+    const result = await window.solitaireAPI.undo();
+    if (result.success) {
+      this.ui.render(result.state);
+    } else {
+      this.ui.showToast('Nothing to undo');
+    }
+  }
+
+  async hint() {
+    const hint = await window.solitaireAPI.hint();
+    if (hint) {
+      this.ui.showToast('Hint available');
+      if (hint.from.type === 'tableau') {
+        const col = document.querySelectorAll('.tableau-column')[hint.from.pileIndex];
+        const cards = col.querySelectorAll('.card');
+        const idx = hint.from.cardIndex !== undefined ? hint.from.cardIndex : cards.length - 1;
+        if (cards[idx]) {
+          cards[idx].classList.add('hint');
+          setTimeout(() => cards[idx].classList.remove('hint'), 2000);
+        }
+      }
+    } else {
+      this.ui.showToast('No moves available');
+    }
+  }
+
+  async autoCollect() {
+    const result = await window.solitaireAPI.autoCollect();
+    if (result.moved > 0) {
+      this.ui.render(result.state);
+      this.ui.showToast(`Moved ${result.moved} card(s) to foundations`);
+      if (result.state.isWon) this.onWin(result.state);
+    } else {
+      this.ui.showToast('No cards to auto-collect');
+    }
+  }
+
+  onWin(state) {
+    this.ui.showWinModal(state);
+    this.stopTimer();
+  }
+
+  startTimer() {
+    this.stopTimer();
+    this.timerInterval = setInterval(async () => {
+      const state = await window.solitaireAPI.tick();
+      if (state && !state.isWon) {
+        document.getElementById('time-display').textContent =
+          `${Math.floor(state.timeElapsed / 60)}:${(state.timeElapsed % 60).toString().padStart(2, '0')}`;
+      }
+    }, 1000);
+  }
+
+  stopTimer() {
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  window.app = new SolitaireApp();
+  window.app.init();
+});
