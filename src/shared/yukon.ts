@@ -58,7 +58,9 @@ export class YukonEngine extends GameEngine {
       return { success: false, message: 'Invalid source' };
     }
 
-    if (from.type === 'tableau' && !isValidRun(sourceCards, false)) {
+    // Only enforce the run check when moving multiple cards. A single card is
+    // always movable on its own, even if it sits under face-down cards.
+    if (sourceCards.length > 1 && from.type === 'tableau' && !isValidRun(sourceCards, false)) {
       return { success: false, message: 'Invalid sequence' };
     }
 

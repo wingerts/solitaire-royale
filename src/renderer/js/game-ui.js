@@ -206,14 +206,28 @@ class GameUI {
     const cardEl = document.querySelector(`[data-card-id="${source.cardId}"]`);
     if (!cardEl) return;
 
+    // Cards that move together with the pressed card. For a tableau source,
+    // only grab the cards that form a valid movable sequence (a contiguous
+    // descending run), matching what the engine will accept — otherwise the
+    // whole move is rejected and the dragged cards get stuck mid-drag.
     const cards = [cardEl];
     if (source.type === 'tableau' && source.cardIndex !== undefined) {
       const colEl = this.columns[source.pileIndex];
       const siblings = Array.from(colEl.querySelectorAll('.card'));
       for (let i = source.cardIndex + 1; i < siblings.length; i++) {
+        const prev = siblings[i - 1]._cardData;
+        const cur = siblings[i]._cardData;
+        if (!prev || !cur || !canStackOnSequence(cur, prev)) break;
         cards.push(siblings[i]);
       }
     }
+
+    // Record each card's starting position from the DOM so the drag offset is
+    // always computed from the real layout, not a stale dataset string.
+    const bases = cards.map(c => {
+      const t = c.style.transform;
+      return { el: c, transform: t && t !== 'none' ? t : '' };
+    });
 
     const onMove = (moveE) => {
       const dx = moveE.clientX - startX;
@@ -225,32 +239,44 @@ class GameUI {
       }
 
       if (isDragging) {
-        cards.forEach(c => {
-          const base = c.dataset.baseTransform || c.style.transform;
-          c.dataset.baseTransform = base;
-          c.style.transform = `${base} translate(${dx}px, ${dy}px)`;
+        bases.forEach(b => {
+          b.el.style.transform = `${b.transform} translate(${dx}px, ${dy}px)`.trim();
         });
       }
     };
 
-    const onUp = (upE) => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-      cards.forEach(c => { c.classList.remove('dragging'); c.style.transition = ''; delete c.dataset.baseTransform; });
+    const finish = (dropE) => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      document.removeEventListener('pointercancel', onCancel);
+      cards.forEach(c => {
+        c.classList.remove('dragging');
+        c.style.transition = '';
+        c.style.transform = '';
+      });
 
-      if (isDragging) {
-        const target = this.findDropTarget(upE.clientX, upE.clientY);
+      if (isDragging && dropE) {
+        const target = this.findDropTarget(dropE.clientX, dropE.clientY);
+        this.clearSelection();
         if (target) {
-          this.clearSelection();
           window.app.move(source, target);
         } else {
           this.render(this.state);
         }
+      } else if (isDragging) {
+        this.render(this.state);
       }
     };
 
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    const onUp = (upE) => finish(upE);
+    const onCancel = () => finish(null);
+
+    // Pointer events + capture keep the drag working even if the pointer
+    // leaves the card or the window mid-drag.
+    try { cardEl.setPointerCapture(e.pointerId); } catch (_) { /* no-op */ }
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp);
+    document.addEventListener('pointercancel', onCancel);
   }
 
   findDropTarget(x, y) {

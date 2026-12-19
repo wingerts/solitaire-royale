@@ -148,6 +148,38 @@ describe('KlondikeEngine', () => {
       expect(result.success).toBe(true);
       expect(engine.getState().tableau[0][0].faceUp).toBe(true);
     });
+
+    test('single face-up card under face-down cards can move to a valid spot', () => {
+      const state = engine.getState() as any;
+      // A face-up Queen buried under face-down cards; the only legal target is
+      // a King. The run check must not reject a single-card move.
+      state.tableau[0] = [
+        { suit: Suit.Spades, rank: Rank.King, faceUp: false, id: 'sd' },
+        { suit: Suit.Hearts, rank: Rank.Queen, faceUp: true, id: 'hq' }
+      ];
+      state.tableau[1] = [{ suit: Suit.Clubs, rank: Rank.King, faceUp: true, id: 'ck' }];
+      const result = engine.move(
+        { type: 'tableau', pileIndex: 0, cardIndex: 1 },
+        { type: 'tableau', pileIndex: 1 }
+      );
+      expect(result.success).toBe(true);
+      expect(engine.getState().tableau[1].length).toBe(2);
+    });
+
+    test('multi-card run that is not a valid sequence is rejected', () => {
+      const state = engine.getState() as any;
+      // Two face-up cards that do NOT form a descending alternating run.
+      state.tableau[0] = [
+        { suit: Suit.Hearts, rank: Rank.Seven, faceUp: true, id: 'h7' },
+        { suit: Suit.Spades, rank: Rank.Seven, faceUp: true, id: 's7' }
+      ];
+      state.tableau[1] = [{ suit: Suit.Clubs, rank: Rank.King, faceUp: true, id: 'ck' }];
+      const result = engine.move(
+        { type: 'tableau', pileIndex: 0, cardIndex: 0 },
+        { type: 'tableau', pileIndex: 1 }
+      );
+      expect(result.success).toBe(false);
+    });
   });
 
   describe('Undo', () => {
