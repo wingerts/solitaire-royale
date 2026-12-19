@@ -50,6 +50,7 @@ export abstract class GameEngine {
    */
   newGame(random?: () => number): void {
     resetCardIdCounter();
+    this.history = []; // a fresh game starts with a clean undo history
     this.state.moves = 0;
     this.state.score = 0;
     this.state.timeElapsed = 0;
@@ -95,13 +96,12 @@ export abstract class GameEngine {
   protected history: GameSnapshot[] = [];
 
   protected saveSnapshot(): void {
+    // Store a full deep copy so Undo can step all the way back to the deal.
+    // Solitaire games are finite and each snapshot is small, so the entire
+    // history is kept rather than bounding it.
     this.history.push({
       state: JSON.parse(JSON.stringify(this.state)),
     });
-    // Keep history bounded
-    if (this.history.length > 200) {
-      this.history.shift();
-    }
   }
 
   protected restoreSnapshot(): boolean {

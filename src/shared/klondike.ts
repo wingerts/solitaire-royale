@@ -285,6 +285,9 @@ export class KlondikeEngine extends GameEngine {
   }
 
   autoCollect(): number {
+    // Snapshot so the auto-collect can be undone. If nothing ends up moving,
+    // the snapshot is discarded below so it doesn't pollute the undo stack.
+    this.saveSnapshot();
     let moved = 0;
     let movedThisPass = true;
     
@@ -330,6 +333,9 @@ export class KlondikeEngine extends GameEngine {
     
     if (moved > 0) {
       this.checkWin();
+    } else {
+      // Nothing moved — discard the snapshot we pushed so undo isn't polluted.
+      this.history.pop();
     }
     
     return moved;
