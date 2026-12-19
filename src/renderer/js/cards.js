@@ -13,6 +13,17 @@ function isRedSuit(suit) {
 }
 
 /**
+ * Check if card `lower` (the moving card) can be stacked on top of card
+ * `upper` (the card already in the pile) in a descending alternating-color
+ * sequence. Mirrors the engine's canStackOnSequence so the renderer can
+ * decide which cards form a valid movable run without importing engine code.
+ */
+function canStackOnSequence(lower, upper) {
+  if (!lower.faceUp || !upper.faceUp) return false;
+  return upper.rank === lower.rank + 1 && isRedSuit(lower.suit) !== isRedSuit(upper.suit);
+}
+
+/**
  * Create a card DOM element.
  */
 function createCardElement(card, options = {}) {
