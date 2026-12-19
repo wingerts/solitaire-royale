@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+ci-artifacts/
 *.log
 build-log.txt
 build-err.txt
