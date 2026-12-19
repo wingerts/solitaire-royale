@@ -235,7 +235,14 @@ class GameUI {
 
       if (!isDragging && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
         isDragging = true;
-        cards.forEach(c => { c.classList.add('dragging'); c.style.transition = 'none'; });
+        cards.forEach(c => {
+          // Remove .selected so its !important transform can't override the
+          // inline drag transform below. .dragging provides the visual
+          // feedback (gold ring, raised shadow) instead.
+          c.classList.remove('selected');
+          c.classList.add('dragging');
+          c.style.transition = 'none';
+        });
       }
 
       if (isDragging) {

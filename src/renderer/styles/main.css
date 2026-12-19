@@ -319,11 +319,11 @@ body {
   z-index: 1000 !important;
 }
 
-/* While a selected card is being dragged, the .selected transform must not
- * override the inline transform the drag code sets, or the card would be
- * pinned in place instead of following the mouse. Keep the gold highlight. */
+/* Never set transform on a dragging card from a stylesheet rule: an
+ * !important transform here would override the inline drag transform and
+ * pin the card in place. The drag code removes .selected when the drag
+ * starts; this rule only preserves the gold highlight as a safety net. */
 .card.selected.dragging {
-  transform: none !important;
   box-shadow: 0 8px 20px rgba(0,0,0,0.5), 0 0 0 2px var(--gold);
 }
 
@@ -339,6 +339,7 @@ body {
   z-index: 10000 !important;
   transition: none !important;
   cursor: grabbing;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.5), 0 0 0 2px var(--gold);
 }
 
 .card.dealing {
