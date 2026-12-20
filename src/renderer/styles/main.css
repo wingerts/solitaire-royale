@@ -174,7 +174,9 @@ body {
   border-radius: var(--card-radius);
   position: relative;
   overflow: hidden;
-  box-shadow: 0 1px 1.5px rgba(0,0,0,0.32),
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35),
+              inset 0 -1px 0 rgba(0,0,0,0.2),
+              0 1px 1.5px rgba(0,0,0,0.32),
               0 2px 5px rgba(0,0,0,0.22),
               0 5px 12px rgba(0,0,0,0.16);
 }
@@ -247,8 +249,14 @@ body {
   left: 0;
   cursor: pointer;
   overflow: hidden;
-  /* Layered shadow: tight contact + soft ambient, like a real card on felt. */
-  box-shadow: 0 1px 1.5px rgba(0,0,0,0.32),
+  /* Layered shadow: inset bevel (top/left lit, bottom/right shaded — the
+   * die-cut cardstock edge) plus a tight contact and soft ambient shadow,
+   * like a real card resting on felt. */
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5),
+              inset 1px 0 0 rgba(255,255,255,0.25),
+              inset -1px 0 0 rgba(0,0,0,0.08),
+              inset 0 -1px 0 rgba(0,0,0,0.12),
+              0 1px 1.5px rgba(0,0,0,0.32),
               0 2px 5px rgba(0,0,0,0.22),
               0 5px 12px rgba(0,0,0,0.16);
   transition: transform var(--anim-duration) cubic-bezier(0.25, 0.46, 0.45, 0.95),
@@ -262,6 +270,18 @@ body {
   display: block;
 }
 
+/* Hairline "cut edge" trim around the card, like the die-cut border on a
+ * real playing card. Sits above the artwork but below the gloss. */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-radius);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,0.10),
+              inset 0 0 3px rgba(0,0,0,0.06);
+  pointer-events: none;
+}
+
 /* A faint diagonal sheen over the card surface, like light catching the
  * card's finish. Sits above the SVG art but never blocks pointer events. */
 .card::after {
@@ -269,12 +289,17 @@ body {
   position: absolute;
   inset: 0;
   border-radius: var(--card-radius);
-  background: linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.04) 28%, transparent 52%);
+  background: linear-gradient(135deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 26%, transparent 50%);
   pointer-events: none;
 }
 
 .card:hover {
-  box-shadow: 0 2px 3px rgba(0,0,0,0.32),
+  filter: brightness(1.045);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5),
+              inset 1px 0 0 rgba(255,255,255,0.25),
+              inset -1px 0 0 rgba(0,0,0,0.08),
+              inset 0 -1px 0 rgba(0,0,0,0.12),
+              0 2px 3px rgba(0,0,0,0.32),
               0 6px 14px rgba(0,0,0,0.26),
               0 10px 24px rgba(0,0,0,0.20);
 }
@@ -309,7 +334,9 @@ body {
 
 .card.selected {
   transform: translateY(-8px) !important;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.5), 0 0 0 2px var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5),
+              inset 0 -1px 0 rgba(0,0,0,0.12),
+              0 8px 20px rgba(0,0,0,0.5), 0 0 0 2px var(--gold);
   z-index: 1000 !important;
 }
 
@@ -318,7 +345,9 @@ body {
  * pin the card in place. The drag code removes .selected when the drag
  * starts; this rule only preserves the gold highlight as a safety net. */
 .card.selected.dragging {
-  box-shadow: 0 8px 20px rgba(0,0,0,0.5), 0 0 0 2px var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5),
+              inset 0 -1px 0 rgba(0,0,0,0.12),
+              0 8px 20px rgba(0,0,0,0.5), 0 0 0 2px var(--gold);
 }
 
 .card.hint { animation: hint-pulse 0.6s ease-in-out 3; }
@@ -333,8 +362,14 @@ body {
   z-index: 10000 !important;
   transition: none !important;
   cursor: grabbing;
+  /* Slight enlargement via the individual `scale` property — it composes
+   * with the inline drag transform instead of overriding it — so the card
+   * reads as lifted toward the camera. */
+  scale: 1.05;
   /* Big, soft, offset shadow — the card is clearly lifted off the table. */
-  box-shadow: 0 4px 8px rgba(0,0,0,0.28),
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.5),
+              inset 0 -1px 0 rgba(0,0,0,0.12),
+              0 4px 8px rgba(0,0,0,0.28),
               0 14px 28px rgba(0,0,0,0.32),
               0 28px 56px rgba(0,0,0,0.28);
 }
