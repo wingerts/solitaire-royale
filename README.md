@@ -116,7 +116,7 @@ solitare/
 
 ## Card Artwork
 
-Card faces use the free **"Playing Cards"** set by **Lanea Zimmerman** (CC-BY 4.0, [opengameart.org/content/playing-cards](https://opengameart.org/content/playing-cards)), bundled unmodified as PNGs in `src/renderer/assets/cards/`. The card back is original procedural SVG artwork. Full attribution in [CREDITS.md](CREDITS.md).
+Card faces use the free **"Playing Cards"** set by **Lanea Zimmerman** (CC-BY 4.0, [opengameart.org/content/playing-cards](https://opengameart.org/content/playing-cards)), bundled unmodified as PNGs in `src/renderer/assets/cards/` — the J/Q/K use the set's traditional two-way court variant (the archive's `*2` files). The card back is original procedural SVG artwork. Full attribution in [CREDITS.md](CREDITS.md).
 
 ## License
 
