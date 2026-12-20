@@ -387,6 +387,17 @@ body {
               0 28px 56px rgba(0,0,0,0.28);
 }
 
+/* Floating clone used by the flight animation (double-click to foundation
+ * and auto-finish). Lifted toward the camera like .dragging, but the motion
+ * itself is an inline transform transition set by AnimationSystem.flyCloneTo. */
+.card.flying {
+  scale: 1.06;
+  cursor: default;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.28),
+              0 14px 28px rgba(0, 0, 0, 0.32),
+              0 28px 56px rgba(0, 0, 0, 0.28);
+}
+
 .card.dealing {
   animation: deal-card var(--anim-duration) ease-out forwards;
 }

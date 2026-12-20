@@ -87,10 +87,16 @@ class SolitaireApp {
 
   async move(from, to) {
     if (to.pileIndex === -1) {
-      // Double-click: try each foundation
+      // Double-click: try each foundation. Variants without foundations
+      // (Spider/Spiderette) have nowhere to send the card.
+      if ((this.ui.state.foundations || []).length === 0) {
+        this.ui.showToast('No valid foundation move');
+        return;
+      }
       for (let i = 0; i < 4; i++) {
         const result = await window.solitaireAPI.move(from, { type: 'foundation', pileIndex: i });
         if (result.success) {
+          await this.flyToFoundation(from.cardId, i);
           this.ui.render(result.state);
           if (result.won) this.onWin(result.state);
           return;
@@ -114,11 +120,7 @@ class SolitaireApp {
     if (result.success) {
       this.ui.render(result.state);
       if (this.settings.autoCollect) {
-        const autoResult = await window.solitaireAPI.autoCollect();
-        if (autoResult.moved > 0) {
-          this.ui.render(autoResult.state);
-          if (autoResult.state.isWon) this.onWin(autoResult.state);
-        }
+        await this.runAutoCollect();
       }
     }
   }
@@ -151,13 +153,85 @@ class SolitaireApp {
   }
 
   async autoCollect() {
-    const result = await window.solitaireAPI.autoCollect();
-    if (result.moved > 0) {
-      this.ui.render(result.state);
-      this.ui.showToast(`Moved ${result.moved} card(s) to foundations`);
-      if (result.state.isWon) this.onWin(result.state);
+    if (this.ui.isAnimating) return;
+    const moved = await this.runAutoCollect();
+    if (moved > 0) {
+      this.ui.showToast(`Moved ${moved} card(s) to foundations`);
     } else {
       this.ui.showToast('No cards to auto-collect');
+    }
+  }
+
+  /**
+   * Collect cards to the foundations one at a time so every move can be
+   * animated as a flight. Follows the engine's auto-collect order (waste top
+   * first, then face-up tableau tops left to right) and lets the engine
+   * validate each move, so variants without foundations (Spider) collect
+   * nothing. Renders and handles the win check after each card.
+   */
+  async runAutoCollect() {
+    this.ui.isAnimating = true;
+    let moved = 0;
+    try {
+      let progress = true;
+      while (progress) {
+        progress = false;
+        for (const source of this.autoCollectSources()) {
+          for (let i = 0; i < 4; i++) {
+            const result = await window.solitaireAPI.move(source.from, { type: 'foundation', pileIndex: i });
+            if (!result.success) continue;
+            moved++;
+            progress = true;
+            await this.flyToFoundation(source.cardId, i);
+            this.ui.render(result.state);
+            if (result.won) {
+              this.onWin(result.state);
+              return moved;
+            }
+            await animations.delay(60);
+            break;
+          }
+          if (progress) break;
+        }
+      }
+    } finally {
+      this.ui.isAnimating = false;
+    }
+    return moved;
+  }
+
+  /** Top cards auto-collect considers: the waste top, then face-up tableau tops. */
+  autoCollectSources() {
+    const state = this.ui.state;
+    if (!state || (state.foundations || []).length === 0) return [];
+    const sources = [];
+    if (state.waste.length > 0) {
+      const card = state.waste[state.waste.length - 1];
+      sources.push({ from: { type: 'waste', pileIndex: 0 }, cardId: card.id });
+    }
+    state.tableau.forEach((pile, col) => {
+      if (pile.length === 0) return;
+      const card = pile[pile.length - 1];
+      if (!card.faceUp) return;
+      sources.push({ from: { type: 'tableau', pileIndex: col, cardIndex: pile.length - 1 }, cardId: card.id });
+    });
+    return sources;
+  }
+
+  /**
+   * Fly the card with `cardId` from wherever it currently sits on the board
+   * to foundation slot `foundationIndex`. Blocks input for the duration so
+   * the board can't be mutated mid-flight.
+   */
+  async flyToFoundation(cardId, foundationIndex) {
+    const srcEl = document.querySelector(`[data-card-id="${cardId}"]`);
+    const destEl = document.querySelector(`.foundation-pile[data-foundation="${foundationIndex}"]`);
+    if (!srcEl || !destEl) return;
+    this.ui.isAnimating = true;
+    try {
+      await animations.flyCloneTo(srcEl, destEl.getBoundingClientRect());
+    } finally {
+      this.ui.isAnimating = false;
     }
   }
 

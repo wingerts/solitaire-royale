@@ -34,6 +34,48 @@ class AnimationSystem {
   }
 
   /**
+   * Fly a floating clone of `sourceEl` to `targetRect` (viewport coordinates).
+   * The source element is hidden for the duration so the card reads as
+   * leaving its pile; the clone carries the lift-off shadow via .flying.
+   * Resolves once the clone lands.
+   */
+  flyCloneTo(sourceEl, targetRect, duration = 280) {
+    return new Promise((resolve) => {
+      const from = sourceEl.getBoundingClientRect();
+      const actualDuration = duration / this.speed;
+
+      const clone = sourceEl.cloneNode(true);
+      clone.classList.remove('selected', 'dragging', 'hint');
+      clone.classList.add('flying');
+      clone.style.position = 'fixed';
+      clone.style.left = `${from.left}px`;
+      clone.style.top = `${from.top}px`;
+      clone.style.width = `${from.width}px`;
+      clone.style.height = `${from.height}px`;
+      clone.style.margin = '0';
+      clone.style.zIndex = '1000';
+      clone.style.pointerEvents = 'none';
+      clone.style.transition = 'none';
+      clone.style.transform = '';
+      document.body.appendChild(clone);
+      sourceEl.style.visibility = 'hidden';
+
+      // Force layout so the transition starts from the untransformed clone.
+      void clone.offsetWidth;
+      clone.style.transition = `transform ${actualDuration}ms cubic-bezier(0.25, 0.46, 0.45, 0.95)`;
+      clone.style.transform = `translate(${targetRect.left - from.left}px, ${targetRect.top - from.top}px)`;
+
+      const timer = setTimeout(() => {
+        clone.remove();
+        sourceEl.style.visibility = '';
+        resolve();
+      }, actualDuration + 16);
+
+      this.animations.set(clone, timer);
+    });
+  }
+
+  /**
    * Animate a card flip (face-down to face-up or vice versa).
    */
   async flipCard(element, faceUp) {
