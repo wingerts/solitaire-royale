@@ -2,6 +2,8 @@ node_modules/
 dist/
 release/
 ci-artifacts/
+test-results/
+playwright-report/
 *.log
 build-log.txt
 build-err.txt

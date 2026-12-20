@@ -86,6 +86,15 @@ class GameUI {
   renderStock() {
     const count = this.state.stock.length;
     this.stockPile.classList.toggle('empty', count === 0);
+    // Show the ornate card back on the stock while it still has cards.
+    const backEl = this.stockPile.querySelector('.pile-back');
+    if (backEl) {
+      if (count > 0) {
+        if (!backEl.querySelector('svg')) backEl.innerHTML = renderCardBackSVG();
+      } else if (backEl.firstChild) {
+        backEl.innerHTML = '';
+      }
+    }
     let countEl = this.stockPile.querySelector('.stock-count');
     if (!countEl) {
       countEl = document.createElement('div');

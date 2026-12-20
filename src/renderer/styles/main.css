@@ -172,23 +172,15 @@ body {
   width: 100%;
   height: 100%;
   border-radius: var(--card-radius);
-  background: linear-gradient(135deg, #2c5aa0 25%, #1e3d6f 25%, #1e3d6f 50%, #2c5aa0 50%, #2c5aa0 75%, #1e3d6f 75%);
-  background-size: 8px 8px;
-  border: 2px solid rgba(255,255,255,0.3);
-  box-shadow: 2px 2px 8px var(--shadow-color), inset 0 0 20px rgba(0,0,0,0.3);
   position: relative;
   overflow: hidden;
+  box-shadow: 0 1px 1.5px rgba(0,0,0,0.32),
+              0 2px 5px rgba(0,0,0,0.22),
+              0 5px 12px rgba(0,0,0,0.16);
 }
 
-.stock-pile .pile-back::after {
-  content: '♠';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 32px;
-  color: rgba(255,255,255,0.3);
-}
+/* The ornate SVG back is injected here by renderStock(); round it to match. */
+.stock-pile .pile-back .card-svg { border-radius: var(--card-radius); }
 
 .stock-pile.empty .pile-back {
   background: rgba(0,0,0,0.2);
@@ -254,39 +246,41 @@ body {
   top: 0;
   left: 0;
   cursor: pointer;
+  overflow: hidden;
+  /* Layered shadow: tight contact + soft ambient, like a real card on felt. */
+  box-shadow: 0 1px 1.5px rgba(0,0,0,0.32),
+              0 2px 5px rgba(0,0,0,0.22),
+              0 5px 12px rgba(0,0,0,0.16);
   transition: transform var(--anim-duration) cubic-bezier(0.25, 0.46, 0.45, 0.95),
-              box-shadow var(--anim-duration) ease;
+              box-shadow 0.18s ease;
   will-change: transform;
 }
 
-.card-face {
+.card-svg {
   width: 100%;
   height: 100%;
-  border-radius: var(--card-radius);
-  background: linear-gradient(160deg, #ffffff 0%, #f8f8f8 40%, #eeeeee 100%);
-  border: 1px solid #ccc;
-  box-shadow: 1px 2px 6px var(--shadow-color), inset 0 1px 0 rgba(255,255,255,0.8);
-  position: relative;
-  overflow: hidden;
+  display: block;
 }
 
-.card-face::before {
+/* A faint diagonal sheen over the card surface, like light catching the
+ * card's finish. Sits above the SVG art but never blocks pointer events. */
+.card::after {
   content: '';
   position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 50%);
+  inset: 0;
+  border-radius: var(--card-radius);
+  background: linear-gradient(135deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.04) 28%, transparent 52%);
   pointer-events: none;
 }
 
-.card-back {
-  width: 100%;
-  height: 100%;
-  border-radius: var(--card-radius);
-  background: linear-gradient(135deg, #2c5aa0 25%, #1e3d6f 25%, #1e3d6f 50%, #2c5aa0 50%, #2c5aa0 75%, #1e3d6f 75%);
-  background-size: 8px 8px;
-  border: 2px solid rgba(255,255,255,0.3);
-  box-shadow: 1px 2px 6px var(--shadow-color);
+.card:hover {
+  box-shadow: 0 2px 3px rgba(0,0,0,0.32),
+              0 6px 14px rgba(0,0,0,0.26),
+              0 10px 24px rgba(0,0,0,0.20);
 }
+
+/* Card faces and backs are drawn as inline SVG by cards.js; the .card element
+ * itself supplies the rounded shape, shadow, and gloss (see above). */
 
 .card-corner {
   position: absolute;
@@ -335,11 +329,14 @@ body {
 }
 
 .card.dragging {
-  opacity: 0.9;
+  opacity: 1;
   z-index: 10000 !important;
   transition: none !important;
   cursor: grabbing;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.5), 0 0 0 2px var(--gold);
+  /* Big, soft, offset shadow — the card is clearly lifted off the table. */
+  box-shadow: 0 4px 8px rgba(0,0,0,0.28),
+              0 14px 28px rgba(0,0,0,0.32),
+              0 28px 56px rgba(0,0,0,0.28);
 }
 
 .card.dealing {
