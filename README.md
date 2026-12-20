@@ -114,6 +114,10 @@ solitare/
 - **State Management**: Engine holds authoritative game state; renderer is a view layer
 - **Settings**: Persisted to `userData/settings.json` via simple file I/O
 
+## Card Artwork
+
+Card faces use the free **"Playing Cards"** set by **Lanea Zimmerman** (CC-BY 4.0, [opengameart.org/content/playing-cards](https://opengameart.org/content/playing-cards)), bundled unmodified as PNGs in `src/renderer/assets/cards/`. The card back is original procedural SVG artwork. Full attribution in [CREDITS.md](CREDITS.md).
+
 ## License
 
 MIT

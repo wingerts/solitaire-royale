@@ -8,8 +8,9 @@
 
 :root {
   --card-width: 90px;
-  --card-height: 126px;
-  --card-radius: 8px;
+  /* Matches the 500x726 aspect ratio of the bundled PNG card artwork. */
+  --card-height: 131px;
+  --card-radius: 5px;
   --table-felt: #1a5c2a;
   --table-felt-dark: #144721;
   --gold: #d4af37;
@@ -270,6 +271,18 @@ body {
   display: block;
 }
 
+/* Bitmap card-face artwork (assets/cards/*.png), scaled to fill the card box.
+ * Dragging is handled by the .card element, so the image never intercepts
+ * pointer events or starts a native drag. */
+.card-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
 /* Hairline "cut edge" trim around the card, like the die-cut border on a
  * real playing card. Sits above the artwork but below the gloss. */
 .card::before {
@@ -304,8 +317,8 @@ body {
               0 10px 24px rgba(0,0,0,0.20);
 }
 
-/* Card faces and backs are drawn as inline SVG by cards.js; the .card element
- * itself supplies the rounded shape, shadow, and gloss (see above). */
+/* Card faces are bitmap PNGs (cards.js) and the back is inline SVG; the
+ * .card element itself supplies the rounded shape, shadow, and gloss. */
 
 .card-corner {
   position: absolute;
@@ -463,6 +476,13 @@ body {
 }
 
 .modal-footer { margin-top: 20px; display: flex; justify-content: flex-end; }
+
+.credits-note {
+  margin-top: 16px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.45);
+}
 
 .win-content { text-align: center; }
 .win-content h2 { font-size: 28px; margin-bottom: 8px; }

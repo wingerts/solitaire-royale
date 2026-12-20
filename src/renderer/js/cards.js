@@ -1,21 +1,18 @@
 /**
  * Card rendering utilities for the Solitaire Royale renderer.
  *
- * Cards are drawn as inline SVG so they stay crisp at any size and can carry
- * detailed, realistic artwork: vector suit pips, authentic pip layouts,
- * stylized court figures, and an ornate card back. The SVG is embedded in a
- * `.card` div; CSS handles the physical card (rounded corners, shadow, gloss).
+ * Card faces are bitmap artwork from the free "Playing Cards" set by Lanea
+ * Zimmerman (CC-BY 4.0, https://opengameart.org/content/playing-cards),
+ * bundled under `assets/cards/` as 500x726 PNGs. The card back remains a
+ * procedural inline SVG (the set ships no back design). The art is embedded
+ * in a `.card` div; CSS supplies the physical card (rounded corners, die-cut
+ * bevel, gloss, per-card tilt).
  */
 
 const SUIT_SYMBOLS = { hearts: '\u2665', diamonds: '\u2666', clubs: '\u2663', spades: '\u2660' };
-const RANK_DISPLAY = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K' };
-const FIGURE_NAMES = { 11: 'JACK', 12: 'QUEEN', 13: 'KING' };
-
-// Suit ink colors — a deep, slightly warm red and a soft black, like real ink.
-const SUIT_COLORS = {
-  red: '#c8102e',
-  black: '#1b1b1f'
-};
+// Rank words used to map a card to its bundled PNG filename
+// (ace_of_hearts.png, 7_of_clubs.png, king_of_spades.png, ...).
+const RANK_NAMES = { 1: 'ace', 11: 'jack', 12: 'queen', 13: 'king' };
 
 function isRedSuit(suit) {
   return suit === 'hearts' || suit === 'diamonds';
@@ -59,10 +56,6 @@ function ensureSharedCardDefs() {
         `<stop offset="0.32" stop-color="rgba(255,255,255,0.03)"/>` +
         `<stop offset="0.58" stop-color="rgba(255,255,255,0)"/>` +
       `</linearGradient>` +
-      // Engraved hatching for the court robes: fine diagonal ink lines over a
-      // flat colour, like old letterpress printing.
-      `<pattern id="court-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0,0 L0,3" stroke="rgba(0,0,0,0.45)" stroke-width="0.8"/></pattern>` +
-      `<pattern id="court-hatch-light" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0,0 L0,3" stroke="rgba(255,255,255,0.35)" stroke-width="0.7"/></pattern>` +
       // Clip so the grain filter never spills past the rounded corners.
       `<clipPath id="card-clip"><rect x="0" y="0" width="100" height="140" rx="7"/></clipPath>` +
     `</defs>`;
@@ -94,239 +87,26 @@ function getCardOffset(index, faceUpCards) {
   return offset;
 }
 
-/* =========================================================================
- * Suit artwork
- * Each suit is drawn inside a 100x100 box centered on (50,50). renderSuit()
- * scales/translates/rotates it into place.
- * ========================================================================= */
-
-// Path data for the three single-path suits (designed in a 100x100 box).
-const SUIT_PATHS = {
-  hearts:
-    'M50,88 C47,85 21,66 14.5,45 C10,30 17,15 30.5,12.5 C40,10.5 47,15.5 50,22 ' +
-    'C53,15.5 60,10.5 69.5,12.5 C83,15 90,30 85.5,45 C79,66 53,85 50,88 Z',
-  diamonds:
-    'M50,6 C53.5,17 60,29.5 67,40.5 C71.5,47.5 76,50 76,50 ' +
-    'C76,50 71.5,52.5 67,59.5 C60,70.5 53.5,83 50,94 ' +
-    'C46.5,83 40,70.5 33,59.5 C28.5,52.5 24,50 24,50 ' +
-    'C24,50 28.5,47.5 33,40.5 C40,29.5 46.5,17 50,6 Z',
-  spades:
-    'M50,9 C50,9 24,32 17,50 C12.5,62 19,72 28.5,72 C35.5,72 41,68 44,63 ' +
-    'C43.5,73 40,81.5 32.5,86.5 L67.5,86.5 C60,81.5 56.5,73 56,63 ' +
-    'C59,68 64.5,72 71.5,72 C81,72 87.5,62 83,50 C76,32 50,9 50,9 Z'
-};
-
 /**
- * Return an SVG group string drawing `suit` centered at (cx, cy) with the
- * given pixel size and ink color. `rot` rotates the pip (bottom-half pips on
- * real cards are turned 180 degrees).
+ * Map a card to the path of its bundled PNG face artwork.
  */
-function renderSuit(suit, cx, cy, size, color, rot = 0) {
-  const s = size / 100;
-  const transform = `translate(${cx} ${cy}) rotate(${rot}) scale(${s}) translate(-50 -50)`;
-  let inner;
-  if (suit === 'clubs') {
-    // Club = three discs plus a flared stem.
-    inner =
-      `<circle cx="50" cy="27" r="17.5" fill="${color}"/>` +
-      `<circle cx="29" cy="53" r="17.5" fill="${color}"/>` +
-      `<circle cx="71" cy="53" r="17.5" fill="${color}"/>` +
-      `<path d="M50,46 C49,61 45,73.5 36.5,81.5 L63.5,81.5 C55,73.5 51,61 50,46 Z" fill="${color}"/>`;
-  } else {
-    inner = `<path d="${SUIT_PATHS[suit]}" fill="${color}"/>`;
-  }
-  return `<g transform="${transform}">${inner}</g>`;
-}
-
-/* =========================================================================
- * Pip layouts for number cards (2-10), in the 100x140 card viewBox.
- * Coordinates are pip centers. Pips below the midline (y > 70) are drawn
- * rotated 180 degrees, exactly like a real deck.
- * ========================================================================= */
-
-const PIP_LAYOUTS = {
-  2: [[50, 34], [50, 106]],
-  3: [[50, 34], [50, 70], [50, 106]],
-  4: [[34, 34], [66, 34], [34, 106], [66, 106]],
-  5: [[34, 34], [66, 34], [50, 70], [34, 106], [66, 106]],
-  6: [[34, 34], [66, 34], [34, 70], [66, 70], [34, 106], [66, 106]],
-  7: [[34, 34], [66, 34], [50, 52], [34, 70], [66, 70], [34, 106], [66, 106]],
-  8: [[34, 34], [66, 34], [50, 52], [34, 70], [66, 70], [50, 88], [34, 106], [66, 106]],
-  9: [[34, 34], [66, 34], [34, 58], [66, 58], [50, 70], [34, 82], [66, 82], [34, 106], [66, 106]],
-  10: [[34, 34], [66, 34], [50, 46], [34, 58], [66, 58], [34, 82], [66, 82], [50, 94], [34, 106], [66, 106]]
-};
-
-/**
- * Render the corner index (rank glyph + small suit) for the top-left corner.
- * The bottom-right index is the same group rotated 180 degrees about center.
- */
-function renderIndex(rankStr, suit, color) {
-  return (
-    `<text x="10.5" y="17.5" font-family="Georgia, 'Times New Roman', serif" font-size="15" ` +
-    `font-weight="700" fill="${color}" text-anchor="middle">${rankStr}</text>` +
-    renderSuit(suit, 10.5, 26.5, 11, color)
-  );
+function cardImageSrc(card) {
+  const rankName = RANK_NAMES[card.rank] || String(card.rank);
+  return `assets/cards/${rankName}_of_${card.suit}.png`;
 }
 
 /**
- * Build the full SVG markup for a face-up card.
+ * Build the markup for a face-up card: the bundled bitmap artwork scaled to
+ * fill the `.card` box. CSS supplies the rounded corners, bevel and gloss.
  */
-let svgUid = 0;
-function renderCardFaceSVG(card) {
-  ensureSharedCardDefs();
-  const color = isRedSuit(card.suit) ? SUIT_COLORS.red : SUIT_COLORS.black;
-  const rankStr = RANK_DISPLAY[card.rank];
-  // Unique gradient id per card so duplicate ids never appear in the document.
-  const paperId = `paper-${card.id || ++svgUid}`;
-  const parts = [];
-
-  // Card stock: warm white with a soft top-left lighting gradient.
-  parts.push(
-    `<defs>` +
-      `<linearGradient id="${paperId}" x1="0" y1="0" x2="1" y2="1">` +
-        `<stop offset="0" stop-color="#ffffff"/>` +
-        `<stop offset="0.55" stop-color="#fbfaf7"/>` +
-        `<stop offset="1" stop-color="#f1efe9"/>` +
-      `</linearGradient>` +
-    `</defs>` +
-    `<rect x="0" y="0" width="100" height="140" rx="7" fill="url(#${paperId})"/>` +
-    // Faint inner frame, like the trim line on a real card.
-    `<rect x="2.5" y="2.5" width="95" height="135" rx="5" fill="none" stroke="rgba(0,0,0,0.07)" stroke-width="1"/>`
-  );
-
-  // Corner indices (top-left and rotated bottom-right).
-  parts.push(`<g>${renderIndex(rankStr, card.suit, color)}</g>`);
-  parts.push(`<g transform="rotate(180 50 70)">${renderIndex(rankStr, card.suit, color)}</g>`);
-
-  // Center artwork.
-  if (card.rank === 1) {
-    // Ace: one large ornate pip with a subtle decorative ring.
-    parts.push(`<circle cx="50" cy="70" r="26" fill="none" stroke="${color}" stroke-opacity="0.18" stroke-width="1.5"/>`);
-    parts.push(renderSuit(card.suit, 50, 70, 42, color));
-  } else if (card.rank >= 11) {
-    parts.push(renderCourtFigure(card.rank, card.suit, color));
-  } else {
-    const pips = PIP_LAYOUTS[card.rank] || [];
-    const size = card.rank >= 9 ? 15 : 17;
-    for (const [x, y] of pips) {
-      const rot = y > 70 ? 180 : 0;
-      parts.push(renderSuit(card.suit, x, y, size, color, rot));
-    }
-  }
-
-  // Realistic surface overlays: paper grain, then edge shading (domed-stock
-  // look), then the gloss sheen on top of everything.
-  parts.push(
-    `<rect x="0" y="0" width="100" height="140" rx="7" clip-path="url(#card-clip)" filter="url(#paper-grain)"/>`,
-    `<rect x="0" y="0" width="100" height="140" rx="7" fill="url(#card-edge-shade)"/>`,
-    `<rect x="0" y="0" width="100" height="140" rx="7" fill="url(#card-sheen)"/>`
-  );
-
-  return `<svg class="card-svg" viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">${parts.join('')}</svg>`;
+function renderCardFaceImage(card) {
+  const label = `${RANK_NAMES[card.rank] || card.rank} of ${card.suit}`;
+  return `<img class="card-img" src="${cardImageSrc(card)}" alt="${label}" draggable="false">`;
 }
 
-/* =========================================================================
- * Court figures (Jack / Queen / King)
- *
- * English pattern: a single, full-length, single-orientation figure inside a
- * double-line frame — the classic layout of a Bicycle-style deck. The King
- * holds a scepter, the Queen a flower, the Jack a dart. Robes carry a fine
- * engraved hatch (shared defs) for an old-printed-deck feel.
- * ========================================================================= */
-
+/* Gold palette shared by the ornate card-back ornament. */
 const GOLD = '#d4af37';
 const GOLD_DARK = '#a8862f';
-const SKIN = '#f4dfc3';
-const SKIN_SHADE = '#e0c19c';
-// English-pattern court palette: robe / mantle / trim / stem.
-const COURT_RED = SUIT_COLORS.red;
-const COURT_BLUE = '#2b4d8c';
-const COURT_YELLOW = '#e8c341';
-const COURT_GREEN = '#3f7d3f';
-
-/**
- * English-pattern court figure: a single full-length figure, single
- * orientation, inside a double-line frame. Robe colour follows the suit
- * (red robes for hearts/diamonds, blue for spades/clubs), with an engraved
- * hatch over the robe for a letterpress feel.
- */
-function renderCourtFigure(rank, suit, color) {
-  const robe = isRedSuit(suit) ? COURT_RED : COURT_BLUE;
-  const mantle = isRedSuit(suit) ? COURT_BLUE : COURT_RED;
-  const ink = SUIT_COLORS.black;
-  let s = '';
-
-  // Double frame around the figure, like an English-pattern border.
-  s += `<rect x="12" y="10" width="76" height="120" fill="none" stroke="${ink}" stroke-width="0.9"/>`;
-  s += `<rect x="14.5" y="12.5" width="71" height="115" fill="none" stroke="${ink}" stroke-width="0.4"/>`;
-
-  // Robe + engraved hatch overlay.
-  s += `<path d="M50,36 C42,36 37,40 35,46 L30,108 L70,108 L65,46 C63,40 58,36 50,36 Z" fill="${robe}" stroke="${ink}" stroke-width="0.9"/>`;
-  s += `<path d="M50,36 C42,36 37,40 35,46 L30,108 L70,108 L65,46 C63,40 58,36 50,36 Z" fill="url(#court-hatch)"/>`;
-  // Yellow sleeve bands + contrasting mantle over the shoulders.
-  s += `<path d="M35,46 C33,52 32,58 31.5,64 L40,60 C39,54 38,49 37.5,45 Z" fill="${COURT_YELLOW}" stroke="${ink}" stroke-width="0.6"/>`;
-  s += `<path d="M65,46 C67,52 68,58 68.5,64 L60,60 C61,54 62,49 62.5,45 Z" fill="${COURT_YELLOW}" stroke="${ink}" stroke-width="0.6"/>`;
-  s += `<path d="M42,38 C40,44 39,50 39,56 L50,52 L61,56 C61,50 60,44 58,38 Z" fill="${mantle}" stroke="${ink}" stroke-width="0.6"/>`;
-  s += `<path d="M42,38 C40,44 39,50 39,56 L50,52 L61,56 C61,50 60,44 58,38 Z" fill="url(#court-hatch-light)"/>`;
-  // Legs + feet.
-  s += `<rect x="44" y="108" width="4" height="12" fill="${ink}"/><rect x="52" y="108" width="4" height="12" fill="${ink}"/>`;
-  s += `<ellipse cx="45" cy="121" rx="4" ry="2" fill="${ink}"/><ellipse cx="55" cy="121" rx="4" ry="2" fill="${ink}"/>`;
-
-  // Head + simple modelled face.
-  s += `<ellipse cx="50" cy="27" rx="7" ry="7.6" fill="${SKIN}"/>`;
-  s += `<ellipse cx="46.6" cy="29.2" rx="1.4" ry="0.9" fill="${SKIN_SHADE}" opacity="0.55"/>`;
-  s += `<ellipse cx="53.4" cy="29.2" rx="1.4" ry="0.9" fill="${SKIN_SHADE}" opacity="0.55"/>`;
-  s += `<circle cx="47.5" cy="26.5" r="0.8" fill="${ink}"/><circle cx="52.5" cy="26.5" r="0.8" fill="${ink}"/>`;
-  s += `<path d="M47.8,30.3 Q50,31.8 52.2,30.3" fill="none" stroke="#b98d63" stroke-width="0.6" stroke-linecap="round"/>`;
-  if (rank === 13) {
-    // Temple curls + beard.
-    s += `<circle cx="42.6" cy="25.5" r="1.9" fill="#ddd6c6"/>`;
-    s += `<circle cx="57.4" cy="25.5" r="1.9" fill="#ddd6c6"/>`;
-    s += `<path d="M43.5,29 C43.5,35 46,39 50,39 C54,39 56.5,35 56.5,29 C56.5,33 54,35 50,35 C46,35 43.5,33 43.5,29 Z" fill="#ece8de" stroke="${ink}" stroke-width="0.4"/>`;
-    // Cross-topped crown with jewels.
-    s += `<line x1="50" y1="12.4" x2="50" y2="15" stroke="${GOLD_DARK}" stroke-width="0.9"/>`;
-    s += `<line x1="48.8" y1="13.6" x2="51.2" y2="13.6" stroke="${GOLD_DARK}" stroke-width="0.9"/>`;
-    s += `<path d="M43,22 L44.6,16.6 L47.6,20.6 L50,15 L52.4,20.6 L55.4,16.6 L57,22 Z" fill="${GOLD}" stroke="${GOLD_DARK}" stroke-width="0.7" stroke-linejoin="round"/>`;
-    s += `<rect x="43" y="21.6" width="14" height="2.8" rx="1.2" fill="${GOLD}" stroke="${GOLD_DARK}" stroke-width="0.6"/>`;
-    s += `<circle cx="50" cy="14.6" r="1.2" fill="${color}"/>`;
-    s += `<circle cx="44.6" cy="16.6" r="0.9" fill="#3b6fb5"/><circle cx="55.4" cy="16.6" r="0.9" fill="#3b6fb5"/>`;
-    // Scepter in the right hand.
-    s += `<line x1="66" y1="42" x2="66" y2="104" stroke="${GOLD}" stroke-width="2.2"/>`;
-    s += `<circle cx="66" cy="40" r="2.6" fill="${GOLD}" stroke="${GOLD_DARK}" stroke-width="0.6"/>`;
-  } else if (rank === 12) {
-    // Pearl tiara with a central jewel.
-    s += `<path d="M43,21 Q50,16.5 57,21" fill="none" stroke="${GOLD}" stroke-width="1.3" stroke-linecap="round"/>`;
-    s += `<circle cx="44.6" cy="19.6" r="1" fill="#f3e9c8" stroke="${GOLD_DARK}" stroke-width="0.3"/>`;
-    s += `<circle cx="47.6" cy="18.2" r="1" fill="#f3e9c8" stroke="${GOLD_DARK}" stroke-width="0.3"/>`;
-    s += `<circle cx="52.4" cy="18.2" r="1" fill="#f3e9c8" stroke="${GOLD_DARK}" stroke-width="0.3"/>`;
-    s += `<circle cx="55.4" cy="19.6" r="1" fill="#f3e9c8" stroke="${GOLD_DARK}" stroke-width="0.3"/>`;
-    s += `<circle cx="50" cy="17.6" r="1.3" fill="${color}" stroke="${GOLD}" stroke-width="0.4"/>`;
-    s += `<rect x="43" y="20.8" width="14" height="2.6" rx="1.1" fill="${GOLD}" stroke="${GOLD_DARK}" stroke-width="0.5"/>`;
-    // Flower in the left hand.
-    s += `<line x1="33" y1="62" x2="36" y2="86" stroke="${COURT_GREEN}" stroke-width="1.4"/>`;
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      s += `<circle cx="${(33 + Math.cos(a) * 3.4).toFixed(1)}" cy="${(60 + Math.sin(a) * 3.4).toFixed(1)}" r="2.2" fill="${color}" stroke="${ink}" stroke-width="0.4"/>`;
-    }
-    s += `<circle cx="33" cy="60" r="1.8" fill="${GOLD}" stroke="${GOLD_DARK}" stroke-width="0.4"/>`;
-  } else {
-    // Feathered cap with hair curls beneath.
-    s += `<circle cx="42.8" cy="25.5" r="1.7" fill="#b98d63"/>`;
-    s += `<circle cx="57.2" cy="25.5" r="1.7" fill="#b98d63"/>`;
-    s += `<path d="M43,22 C43,18 46.5,16 50,16 C53.5,16 57,18 57,22 Z" fill="${color}" stroke="${ink}" stroke-width="0.7"/>`;
-    s += `<rect x="43" y="21.6" width="14" height="2.4" rx="1" fill="${GOLD}" stroke="${GOLD_DARK}" stroke-width="0.5"/>`;
-    s += `<path d="M56,20.5 C60,17.5 64,16 66.5,16.5 C65,20 61,23 56.5,24 Z" fill="${COURT_YELLOW}" stroke="${GOLD_DARK}" stroke-width="0.5"/>`;
-    s += `<path d="M57,22.2 Q61.5,19.4 65.5,16.8" fill="none" stroke="${GOLD_DARK}" stroke-width="0.45" opacity="0.8"/>`;
-    // Dart in the left hand.
-    s += `<line x1="34" y1="60" x2="22" y2="54" stroke="${ink}" stroke-width="1.2"/>`;
-    s += `<path d="M22,54 L18,52 L20,56 Z" fill="${ink}"/>`;
-  }
-
-  // Suit emblem on the chest.
-  s += renderSuit(suit, 50, 70, 11, '#fdfcf9');
-  return s;
-}
-
 /* =========================================================================
  * Card back
  *
@@ -466,7 +246,7 @@ function createCardElement(card, options = {}) {
   el.classList.add(colorClass);
   if (card.rank >= 11) el.classList.add('card-face-card');
 
-  el.innerHTML = renderCardFaceSVG(card);
+  el.innerHTML = renderCardFaceImage(card);
   return el;
 }
 
