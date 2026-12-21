@@ -14,8 +14,18 @@ class SolitaireApp {
   async init() {
     this.settings = await window.solitaireAPI.getSettings();
     this.applySettings(this.settings);
+    this.showVersion();
     await this.newGame();
     this.startTimer();
+  }
+
+  /** Show the app version (package.json, via the main process) in the top bar. */
+  showVersion() {
+    window.solitaireAPI.getVersion()
+      .then((v) => {
+        document.getElementById('version-display').textContent = `v${v}`;
+      })
+      .catch(() => { /* leave the slot empty if the version is unavailable */ });
   }
 
   applySettings(settings) {

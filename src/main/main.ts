@@ -55,6 +55,10 @@ ipcMain.handle('settings:set', (_event, newSettings: Partial<UserSettings>) => {
   return settings;
 });
 
+ipcMain.handle('app:version', () => {
+  return app.getVersion();
+});
+
 ipcMain.handle('game:new', (_event, gameSettings?: Partial<UserSettings>) => {
   const merged = { ...settings, ...gameSettings };
   currentEngine = createEngine(merged);

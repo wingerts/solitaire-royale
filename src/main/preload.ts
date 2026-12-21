@@ -7,6 +7,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 contextBridge.exposeInMainWorld('solitaireAPI', {
   getSettings: () => ipcRenderer.invoke('settings:get'),
   setSettings: (settings: any) => ipcRenderer.invoke('settings:set', settings),
+  getVersion: () => ipcRenderer.invoke('app:version'),
   newGame: (settings?: any) => ipcRenderer.invoke('game:new', settings),
   getState: () => ipcRenderer.invoke('game:state'),
   move: (from: any, to: any) => ipcRenderer.invoke('game:move', from, to),
