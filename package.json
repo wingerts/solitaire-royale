@@ -1,6 +1,6 @@
 {
   "name": "solitaire-royale",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "A beautiful solitaire game with realistic card animations",
   "main": "dist/main/main.js",
   "author": "wingerts",
